@@ -1,7 +1,11 @@
 # Copy this file to config.py and customize it for your local environment.
 
 # --- PIPELINE CONFIGURATION ---
-GERMAN_ARTICLE = "Example article"
+# Add one article title per line; blank lines are ignored.
+GERMAN_ARTICLE = """
+Chlorpyrifos-methyl
+Chlorpyrifos
+"""
 TARGET_LANG = "EN-US"
 PROMPT_PATH = "translation_prompt.txt"
 CLEANUP_DAYS = 30

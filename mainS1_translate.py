@@ -164,6 +164,14 @@ def insert_prompt(text: str, prompt_path: str) -> str:
     return prompt_text + "\n" + text
 
 
+def parse_article_titles(configured_titles: str) -> list[str]:
+    """Split a newline-separated article setting into non-empty titles."""
+    titles = [title.strip() for title in configured_titles.splitlines() if title.strip()]
+    if not titles:
+        raise ValueError("At least one article title must be configured in GERMAN_ARTICLE.")
+    return titles
+
+
 # -------------------------
 # Orchestration / pipeline
 # -------------------------
@@ -187,7 +195,8 @@ input_mode: str = INPUT_MODE,
     
     # Define intermediate paths inside temp_data
     placeholders_path = temp_dir / f"{german_article_title}.json"
-    output_path = temp_dir / f"output 1 translation with placeholders_{german_article_title}.txt"
+    llm_output_path = temp_dir / f"output 1 translation with placeholders_{german_article_title}_LLM.txt"
+    plain_output_path = temp_dir / f"output 1 translation with placeholders_{german_article_title}_plain.txt"
 
     # Step 1: Obtain source text (API vs FILE)
     if input_mode.upper() == "FILE":
@@ -230,12 +239,13 @@ input_mode: str = INPUT_MODE,
             cat_string = "\n" + "\n".join([f"[[Category:{c.replace('Category:', '')}]]" for c in en_categories])
             translated_text += cat_string
 
-    # Step 6: Insert manual prompt
-    translated_text = insert_prompt(translated_text, prompt_path)
-
-    # Step 7: Regex cleanup for excess line breaks
+    # Step 6: Regex cleanup for excess line breaks
     logger.info("Cleaning up whitespace...")
     translated_text = re.sub(r'\n{4,}', '\n\n\n', translated_text)
+
+    # Step 7: Add the prompt only to the LLM copy.
+    llm_text = insert_prompt(translated_text, prompt_path)
+    llm_text = re.sub(r'\n{4,}', '\n\n\n', llm_text)
 
     # Step 8: Save temporary outputs + Metadata into temp_data
     placeholders_dict["_metadata"] = {
@@ -247,12 +257,14 @@ input_mode: str = INPUT_MODE,
     }
     
     save_json(placeholders_dict, placeholders_path)
-    save_text(translated_text, output_path)
+    save_text(llm_text, llm_output_path)
+    save_text(translated_text, plain_output_path)
     logger.info(f"Pipeline completed. Intermediate files saved in 'temp_data/'.")
 
 if __name__ == "__main__":
-    run_pipeline(
-        german_article_title=GERMAN_ARTICLE,
-        target_lang=TARGET_LANG,
-        prompt_path=PROMPT_PATH
-    )
+    for german_article_title in parse_article_titles(GERMAN_ARTICLE):
+        run_pipeline(
+            german_article_title=german_article_title,
+            target_lang=TARGET_LANG,
+            prompt_path=PROMPT_PATH
+        )
