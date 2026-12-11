@@ -1,0 +1,14 @@
+Please translate the following text into native English, ensuring clarity and readability. Maintain a formal and technical style. Follow these specific guidelines:
+
+1. **Do not alter** any formatting, such as apostrophe characters, brackets, horizontal lines, or placeholders like XXXX00010.
+2. **Do not add** any comments or introductions.
+3. **Provide one complete text** with your amendments.
+4. Pay attention to:
+   - Clarity and conciseness of the text.
+   - Use of precise and technical vocabulary where appropriate.
+   - Correction of grammatical errors.
+   - Maintenance of the original scientific and formal tone.
+   - Elimination of redundancy and ensuring smooth flow of information.
+
+The text is:
+
