@@ -13,9 +13,19 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
-def publish_article():
+
+def parse_article_titles(configured_titles: str) -> list[str]:
+    """Split a newline-separated article setting into non-empty titles."""
+    titles = [title.strip() for title in configured_titles.splitlines() if title.strip()]
+    if not titles:
+        raise ValueError("At least one article title must be configured in GERMAN_ARTICLE.")
+    return titles
+
+
+def publish_article(german_article_title: str):
     script_dir = Path(__file__).parent.absolute()
-    placeholders_file_path = script_dir / "temp_data" / f"{GERMAN_ARTICLE}.json"
+    temp_dir = script_dir / "temp_data"
+    placeholders_file_path = temp_dir / f"{german_article_title}.json"
 
     # 1. Load metadata
     if not placeholders_file_path.exists():
@@ -47,7 +57,7 @@ def publish_article():
         return
 
     # 3. Read final article text file from the main directory
-    article_file_path = script_dir / f"Artikel {german_title}.txt"
+    article_file_path = temp_dir / f"Artikel {german_title}.txt"
     if not article_file_path.exists():
         logging.error(f"ABBRUCH: Artikeldatei '{article_file_path.name}' nicht gefunden.")
         return
@@ -94,4 +104,5 @@ def publish_article():
         logging.warning(f"Diskussionsseite 'Talk:{target_en_title}' existiert bereits.")
 
 if __name__ == "__main__":
-    publish_article()
+    for german_article_title in parse_article_titles(GERMAN_ARTICLE):
+        publish_article(german_article_title)
