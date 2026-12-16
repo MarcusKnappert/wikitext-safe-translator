@@ -1,0 +1,22 @@
+# Private credentials and configuration
+user-config.py
+user-password.cfg
+temp_data/
+config.py
+.env
+.env.*
+throttle.ctrl
+*.pem
+*.key
+pywikibot-Minihaa.lwp
+
+# Python cache
+__pycache__/
+.venv/
+
+# API cache
+apicache/
+
+# Generated article search data
+article_search/*.db
+article_search/*.xlsx
