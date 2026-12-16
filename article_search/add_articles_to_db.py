@@ -14,12 +14,11 @@ REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("PYWIKIBOT_DIR", str(REPOSITORY_ROOT))
 
 import pywikibot
-from pywikibot import pagegenerators
 
 
 # Settings
-CATEGORY_TITLE = "Antimykotikum"
-RECURSE_SUBCATEGORIES = False  # True also includes articles in subcategories
+CATEGORY_TITLE = "Wirkstoffgruppe"
+CATEGORY_DEPTH: int = 1  # 0: category only; 1+: include that many subcategory levels
 PAGEVIEWS_DAYS = 30
 DATABASE_FILE = Path(__file__).resolve().parent / "wikipedia_articles.db"
 
@@ -266,6 +265,13 @@ def process_article(
 
 
 def main() -> None:
+    if (
+        not isinstance(CATEGORY_DEPTH, int)
+        or isinstance(CATEGORY_DEPTH, bool)
+        or CATEGORY_DEPTH < 0
+    ):
+        raise ValueError("CATEGORY_DEPTH must be a non-negative integer.")
+
     de_site = pywikibot.Site("de", "wikipedia")
     en_site = pywikibot.Site("en", "wikipedia")
     login(de_site)
@@ -274,10 +280,9 @@ def main() -> None:
     category = pywikibot.Category(de_site, f"Kategorie:{CATEGORY_TITLE}")
     if not category.exists():
         raise RuntimeError(f"German Wikipedia category not found: {CATEGORY_TITLE}")
-    pages = list(pagegenerators.CategorizedPageGenerator(
-        category, recurse=RECURSE_SUBCATEGORIES, namespaces=[0]
-    ))
+    pages = list(category.articles(recurse=CATEGORY_DEPTH, namespaces=[0]))
     print(f"\nCategory: {category.title()}")
+    print(f"Category depth: {CATEGORY_DEPTH}")
     print(f"Found {len(pages)} article(s). Database: {DATABASE_FILE}")
 
     # Yesterday UTC and the 29 days preceding it: 30 complete UTC calendar days.
