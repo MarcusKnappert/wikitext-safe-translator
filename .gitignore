@@ -20,3 +20,4 @@ apicache/
 # Generated article search data
 article_search/*.db
 article_search/*.xlsx
+article_search/further_code_modification.txt

@@ -8,7 +8,8 @@ collect_wikipedia_category.py. Only Python's standard library is required.
 from __future__ import annotations
 
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+import logging
 import sqlite3
 import zipfile
 from xml.etree import ElementTree as ET
@@ -16,6 +17,7 @@ from xml.etree import ElementTree as ET
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DATABASE_FILE = SCRIPT_DIR / "wikipedia_articles.db"
+IGNORE_LIST_FILE = SCRIPT_DIR / "ignore_list.txt"
 OUTPUT_FILE = SCRIPT_DIR / "wikipedia_article_comparison.xlsx"
 
 # Open XML namespaces used by .xlsx files.
@@ -78,12 +80,65 @@ def pageview_period(start: str | None, end: str | None) -> str | None:
     return f"{start} to {end}"
 
 
-def read_rows() -> list[list[object]]:
+def read_ignore_list(today: date | None = None) -> set[str]:
+    if not IGNORE_LIST_FILE.exists():
+        logging.info(
+            "Ignore list not found at %s; exporting all articles.",
+            IGNORE_LIST_FILE,
+        )
+        return set()
+
+    current_date = today or date.today()
+    cutoff_year = current_date.year - 3
+    try:
+        cutoff_date = current_date.replace(year=cutoff_year)
+    except ValueError:
+        # A leap-day export date has no exact calendar-day equivalent three years earlier.
+        cutoff_date = current_date.replace(year=cutoff_year, day=28)
+
+    ignored_titles: set[str] = set()
+    for line_number, line in enumerate(
+        IGNORE_LIST_FILE.read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line.strip():
+            continue
+
+        fields = [field.strip() for field in line.split("|", maxsplit=2)]
+        if len(fields) < 2 or not fields[0] or not fields[1]:
+            logging.warning(
+                "Ignoring malformed ignore-list entry on line %d: %s",
+                line_number,
+                line,
+            )
+            continue
+
+        try:
+            listed_date = date.fromisoformat(fields[1])
+            if listed_date.isoformat() != fields[1]:
+                raise ValueError("date must use YYYY-MM-DD format")
+        except ValueError:
+            logging.warning(
+                "Ignoring invalid date on ignore-list line %d: %s",
+                line_number,
+                fields[1],
+            )
+            continue
+
+        if listed_date > cutoff_date:
+            ignored_titles.add(fields[0])
+
+    return ignored_titles
+
+
+def read_rows(today: date | None = None) -> list[list[object]]:
     if not DATABASE_FILE.exists():
         raise FileNotFoundError(
             f"Database not found: {DATABASE_FILE}\n"
             "Place this script beside wikipedia_articles.db, then run it again."
         )
+
+    ignored_titles = read_ignore_list(today)
 
     with sqlite3.connect(DATABASE_FILE) as connection:
         connection.row_factory = sqlite3.Row
@@ -109,6 +164,10 @@ def read_rows() -> list[list[object]]:
 
     result: list[list[object]] = []
     for row in rows:
+        german_title = row["german_title"] or ""
+        if german_title in ignored_titles:
+            continue
+
         german_text = row["german_text"]
         english_text = row["english_text"]
         german_chars = len(german_text) if german_text is not None else None
@@ -118,7 +177,7 @@ def read_rows() -> list[list[object]]:
         english_views = row["english_pageviews_30d"]
 
         result.append([
-            row["german_title"] or "",
+            german_title,
             row["english_title"] or "",
             english_chars,
             german_chars,
@@ -349,6 +408,7 @@ def write_workbook(data_rows: list[list[object]]) -> None:
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO)
     rows = read_rows()
     if not rows:
         print("Warning: the database contains no article rows; exporting a headers-only table.")
