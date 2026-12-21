@@ -12,4 +12,28 @@ Acetamiprid | 2026-11-29
 Arsphenamin | 2026-12-12 | Scheint eher historisch relevant zu sein. Da verlinkt er aber auf einen Hauptartikel. Der deutsche Artikel enthält auch vor allem deutsche Quellen. Scheint wenig relevant für eine Übersetzung zu sein. 
 Orforglipron | 2026-12-12 | Schon übersetzt.
 Tafamidis | 2026-12-12 | Schon übersetzt.
-Bifonazol  | 2026-12-12 | In erster Linie deutsche Quellen, die Übersetzung lohnt sich nicht wirklich. 
+Bifonazol | 2026-12-12 | In erster Linie deutsche Quellen, die Übersetzung lohnt sich nicht wirklich. 
+Kaolin | 2026-12-18 | Der englische Artikel verlinkt auf Wikidata ist eine Weiterleitung - darum ist der deutsche Artikel scheinbar deutlich größer (real etwa gleich groß).
+Zytostatikum | 2026-12-18 | Der englische Artikel verlinkt auf Wikidata ist eine Weiterleitung. Der deutsche Artikel lohnt nicht zu übersetzen, fast keine Quellen. 
+Dexpanthenol | 2026-12-18 | Der englische Artikel verlinkt auf Wikidata ist eine Weiterleitung
+Leinsamen | 2026-12-18 | Der englische Artikel verlinkt auf Wikidata ist eine Weiterleitung
+Sulfonamide | 2026-12-18 | Heute übersetzt. Aber der deutsche Artikel war lang, hatte aber kaum Substanz: Besonders die Tabelle gab es schon (als eigenständigen Artikel).
+Weihrauch | 2026-12-18 | Nutzlos, nicht wirklich medizinisch. 
+Chlorpyrifos-methyl | 2026-12-18 | Translated already.
+Dodemorph | 2026-12-18 | Translated already.
+Silymarin | 2026-12-18 | Seltsamer Pflanzenextrakt.
+Minzöl | 2026-12-18 | Seltsamer Pflanzenextrakt.
+Difenoconazol | 2026-12-18 | Translated already.
+Mydriatikum  | 2026-12-18 | In EN-Wiki eine Weiterleitung.
+Mycophenolat-Mofetil | 2026-12-18 | Artikel gibt es schon (als Mycophenolic acid).
+4-Methylaminophenazone | 2026-12-18 | Translated already.
+Metazachlor | 2026-12-18 | Translated already.
+Carbetamide | 2026-12-18 | Translated already.
+Theodrenalin und Cafedrin | 2026-12-18 | Nur für Deutschland relevant, Übersetzung lohnt nicht.
+Cafedrin und Theodrenalin | 2026-12-18 | Nur für Deutschland relevant, Übersetzung lohnt nicht.
+Β-Acetyldigoxin | 2026-12-19 | Translated already.
+Mecetroniumetilsulfat | 2026-12-19 | Translated already.
+Chromafenozid | 2026-12-19 | Translated already.
+Terbutryn | 2026-12-19 | Translated already.
+2-Methyl-4,6-dinitrophenol | 2026-12-19 | Translated already.
+Wirkstoff | 2026-12-19 | Artikel gibt es schon (Active ingredient). Verlinkung zwischen de-Wiki und en-Wiki ist etwas komisch (in de-Wiki gibt es noch Artikel Arzneistoff, der zu Active ingredient linkt).

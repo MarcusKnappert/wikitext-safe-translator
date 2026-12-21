@@ -17,8 +17,8 @@ import pywikibot
 
 
 # Settings
-CATEGORY_TITLE = "Wirkstoffgruppe"
-CATEGORY_DEPTH: int = 1  # 0: category only; 1+: include that many subcategory levels
+CATEGORY_TITLE = "Pharmazeutischer Hilfsstoff"
+CATEGORY_DEPTH: int = 2  # 0: category only; 1+: include that many subcategory levels
 PAGEVIEWS_DAYS = 30
 DATABASE_FILE = Path(__file__).resolve().parent / "wikipedia_articles.db"
 
