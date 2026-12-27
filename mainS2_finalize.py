@@ -3,11 +3,14 @@
 import json
 import logging
 import re
-from pathlib import Path
 from datetime import datetime, timedelta
+from pathlib import Path
+
+import requests
 
 # Import from config
 from config import GERMAN_ARTICLE, CLEANUP_DAYS
+from core.wiki_api_handler import render_wikitext
 
 logging.basicConfig(
     level=logging.INFO,
@@ -15,7 +18,7 @@ logging.basicConfig(
 )
 
 def cleanup_old_temp_files(temp_dir: Path):
-    """Deletes JSON and temporary text files older than CLEANUP_DAYS based on JSON metadata."""
+    """Delete generated files older than CLEANUP_DAYS based on JSON metadata."""
     if not temp_dir.exists():
         return
         
@@ -37,6 +40,7 @@ def cleanup_old_temp_files(temp_dir: Path):
                         temp_dir / f"output 1 translation with placeholders_{article_title}_LLM.txt",
                         temp_dir / f"output 1 translation with placeholders_{article_title}_plain.txt",
                         temp_dir / f"Artikel {article_title}.txt",
+                        temp_dir / f"Artikel {article_title}.html",
                     )
                     for related_path in related_paths:
                         related_path.unlink(missing_ok=True)
@@ -117,6 +121,15 @@ def finalize_article(german_article_title: str, temp_dir: Path):
     except Exception as e:
         logging.error(f"Failed to save final file: {e}")
         return
+
+    # Render finalized wikitext locally; this does not publish an article.
+    html_output_path = temp_dir / f"Artikel {german_title}.html"
+    try:
+        rendered_html = render_wikitext(target_en_title, final_text)
+        html_output_path.write_text(rendered_html, encoding="utf-8")
+        logging.info(f"Successfully saved rendered HTML to: {html_output_path.name}")
+    except (requests.RequestException, ValueError, RuntimeError, OSError) as e:
+        logging.error(f"Failed to render or save HTML for '{german_title}': {e}")
 
     # Save full dictionary back to JSON (preserving placeholders + updated metadata)
     placeholders_dict["_metadata"] = metadata

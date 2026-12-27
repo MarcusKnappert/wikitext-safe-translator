@@ -30,6 +30,42 @@ def get_wiki_data(title, lang='de'):
     
     return text, en_title, categories
 
+def render_wikitext(title: str, text: str) -> str:
+    """Render wikitext through the English Wikipedia Action API."""
+    url = "https://en.wikipedia.org/w/api.php"
+    params = {
+        "action": "parse",
+        "text": text,
+        "title": title,
+        "contentmodel": "wikitext",
+        "prop": "text|categories|links|templates|externallinks",
+        "format": "json",
+        "formatversion": 2,
+    }
+
+    response = requests.post(
+        url,
+        data=params,
+        headers={"User-Agent": USER_AGENT},
+        timeout=30,
+    )
+    response.raise_for_status()
+    result = response.json()
+
+    if not isinstance(result, dict):
+        raise ValueError("MediaWiki parse API response was not a JSON object.")
+
+    if "error" in result:
+        error = result["error"]
+        message = error.get("info", error) if isinstance(error, dict) else error
+        raise RuntimeError(f"MediaWiki parse API error: {message}")
+
+    parsed = result.get("parse")
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("text"), str):
+        raise ValueError("MediaWiki parse API response did not contain rendered HTML.")
+    return parsed["text"]
+
+
 def get_english_category_equivalent(category_title, depth=0, max_depth=2):
     """Recursively finds an English equivalent for a German category."""
     if depth > max_depth or category_title in BLACKLIST_DE:
