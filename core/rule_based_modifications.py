@@ -45,8 +45,8 @@ Execution order:
 
 This design keeps preprocessing deterministic, modular, and easy to extend.
 
-Sigma-Aldrich templates retain only the documented parameters: the first
-positional catalog selector (or parameter `1`), `id`, `name`, and `access-date`.
+Sigma-Aldrich templates convert German positional and named parameters to the
+English template's `id`, `name`, and `access-date` parameters.
 """
 
 
@@ -358,11 +358,18 @@ def template_gestis(template):
 # -----------------------------------------
 
 def template_sigma_aldrich(template):
-    """Remove parameters not documented by the English Sigma-Aldrich template."""
+    """Convert German Sigma-Aldrich parameters to the English template format."""
     if not template.name.matches("Sigma-Aldrich"):
         return
 
-    documented_parameters = {"1", "id", "name", "access-date"}
+    parameter_names = {
+        "1": "1",
+        "2": "id",
+        "id": "id",
+        "name": "name",
+        "abruf": "access-date",
+        "access-date": "access-date",
+    }
     positional_count = 0
 
     for param in list(template.params):
@@ -370,8 +377,15 @@ def template_sigma_aldrich(template):
             positional_count += 1
             if positional_count == 1:
                 continue
-        elif str(param.name).strip() in documented_parameters:
-            continue
+            if positional_count == 2:
+                param.name = "id"
+                param.showkey = True
+                continue
+        else:
+            target_name = parameter_names.get(str(param.name).strip().lower())
+            if target_name is not None:
+                param.name = target_name
+                continue
 
         template.remove(param)
 

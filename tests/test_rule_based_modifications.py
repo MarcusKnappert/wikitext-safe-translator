@@ -112,6 +112,34 @@ CASES = [
         ),
         "expected_data": {}
     },
+    {
+        "name": "sigma_aldrich_german_parameters_to_english",
+        "description": "Convert the German Sigma-Aldrich reference to English parameters",
+        "input": (
+            '<ref name="Sigma" >{{Sigma-Aldrich|SIAL|45349|'
+            "Name=Bitertanol, PESTANAL|Abruf=2017-05-19}}</ref>"
+        ),
+        "replacements": [],
+        "expected_text": (
+            '<ref name="Sigma" >{{Sigma-Aldrich|SIAL|id=45349|'
+            "name=Bitertanol, PESTANAL|access-date=2017-05-19}}</ref>"
+        ),
+        "expected_data": {}
+    },
+    {
+        "name": "sigma_aldrich_english_parameters_unchanged",
+        "description": "Keep the already translated Sigma-Aldrich reference unchanged",
+        "input": (
+            '<ref name="Sigma" >{{Sigma-Aldrich|SIAL|id=45349|'
+            "name=Bitertanol, PESTANAL|access-date=2017-05-19}}</ref>"
+        ),
+        "replacements": [],
+        "expected_text": (
+            '<ref name="Sigma" >{{Sigma-Aldrich|SIAL|id=45349|'
+            "name=Bitertanol, PESTANAL|access-date=2017-05-19}}</ref>"
+        ),
+        "expected_data": {}
+    },
 ]
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
