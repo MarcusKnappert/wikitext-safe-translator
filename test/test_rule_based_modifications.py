@@ -1,0 +1,190 @@
+"""
+test_rule_based_modifications.py
+
+Run via: 
+python -m pytest test/test_rule_based_modifications.py -v
+
+More verbose: 
+python -m pytest test/test_rule_based_modifications.py -vv -l
+"""
+
+import pytest
+# Adjust the import path based on your actual file name
+from core.rule_based_modifications import rule_based_modifications
+
+CASES = [
+    {
+        "name": "literatur_date_conversion",
+        "description": "Convert YYYY-MM to Month YYYY in Literatur template",
+        "input": "Source: <ref>{{Literatur |Autor=Test |Datum=2012-06 |Titel=Paper}}</ref>",
+        "replacements": [],
+        "expected_text": "Source: <ref>{{Literatur |Autor=Test |Datum=June 2012 |Titel=Paper}}</ref>",
+        "expected_data": {}
+    },
+    {
+        "name": "literatur_no_change",
+        "description": "Do not touch dates that are already in correct format or just a year",
+        "input": "{{Literatur |Datum=January 2020}} and {{Literatur |Datum=2020}}",
+        "replacements": [],
+        "expected_text": "{{Literatur |Datum=January 2020}} and {{Literatur |Datum=2020}}",
+        "expected_data": {}
+    },
+    {
+        "name": "patent_full_conversion_reactive_blue",
+        "description": "Vollständige Übersetzung des Patent-Templates basierend auf Reactive Blue 19 Beispiel",
+        "input": "Reactive Blue 19 ist einer der ältesten, bereits 1949 patentierten<ref>{{Patent | Land =DE| V-Nr = 965902| Typ = | Titel = Verfahren zum Fixieren | A-Datum =1949-07-19 | V-Datum =1957-09-19 | Erfinder =Johannes Heyna | Anmelder = Hoechst AG}}</ref>",
+        "replacements": [],
+        "expected_text": "Reactive Blue 19 ist einer der ältesten, bereits 1949 patentierten<ref>{{Cite patent|country=DE|number= 965902| Typ = |title= Verfahren zum Fixieren |fdate=1949-07-19 |pubdate=1957-09-19 |invent1=Johannes Heyna |assign= Hoechst AG}}</ref>",
+        "expected_data": {}
+    },
+    {
+        "name": "patent_robustness_check",
+        "description": "Prüft Robustheit gegen Zeilenumbrüche, unnötige Parameter (code/db) und Kleinschreibung",
+        "input": "{{Patent\n| land = US\n| v-nr = 12345\n| code = ABC\n| db = PatentDB\n}}",
+        "replacements": [],
+        "expected_text": "{{Cite patent|country= US\n|number= 12345\n}}",
+        "expected_data": {}
+    },
+    {
+        "name": "infobox_extraction_and_removal",
+        "description": "Extract data from Infobox Chemikalie and remove the template from text",
+        "input": "Header\n{{Infobox Chemikalie |Strukturformel=[[Datei:Example.svg]] |CAS={{CASRN|64-17-5}} |PubChem=702}}\nBody text",
+        "replacements": [],
+        "expected_text": "Header\n\nBody text",
+        "expected_data": {
+            "Infobox Chemikalie": {
+                "Strukturformel": "Example.svg",
+                "CAS": "64-17-5",
+                "PubChem": "702",
+                "Summenformel": "",
+                "Molare Masse": "",
+                "Dichte": ""
+            }
+        }
+    },
+    {
+        "name": "substanzinfo_simple_removal",
+        "description": "Remove Substanzinfo inside a ref tag with no name",
+        "input": "Text.<ref>{{Substanzinfo|Name=Test|CAS=123}}</ref> End.",
+        "replacements": [],
+        "expected_text": "Text. End.",
+        "expected_data": {}
+    },
+    {
+        "name": "substanzinfo_named_orphan_removal",
+        "description": "Remove primary Substanzinfo ref and its named child reference",
+        "input": "Start.<ref name=\":0\">{{Substanzinfo|Name=Test}}</ref> Mid.<ref name=\":0\" /> End.",
+        "replacements": [],
+        "expected_text": "Start. Mid. End.",
+        "expected_data": {}
+    },
+    {
+        "name": "substanzinfo_group_removal",
+        "description": "Remove Substanzinfo ref even when a group is defined",
+        "input": "Start.<ref group=\"S\" name=\":1\">{{Substanzinfo|Name=Test}}</ref> End.",
+        "replacements": [],
+        "expected_text": "Start. End.",
+        "expected_data": {}
+    },
+    {
+        "name": "combined_mwparser_and_regex",
+        "description": "Apply both template logic and subsequent regex cleanup",
+        "input": "{{Literatur |Datum=2020-01}} result: old_value",
+        "replacements": [("old_value", "new_value")],
+        "expected_text": "{{Literatur |Datum=January 2020}} result: new_value",
+        "expected_data": {}
+    },
+    {
+        "name": "casrn_to_cas_conversion",
+        "description": "Convert {{CASRN|...|Q...}} to {{CAS|...}} and strip Wikidata Q-IDs",
+        "input": (
+            "test text {{CASRN|4197-07-3|Q18620079}}\n"
+            "{{CASRN|548-80-1|Q27269278}}\n"
+            "{{CASRN|4197-09-5|Q81987292}}\n"
+            "{{CASRN|5850-63-5|Q111184068}}"
+        ),
+        "replacements": [],
+        "expected_text": (
+            "test text {{CAS|4197-07-3}}\n"
+            "{{CAS|548-80-1}}\n"
+            "{{CAS|4197-09-5}}\n"
+            "{{CAS|5850-63-5}}"
+        ),
+        "expected_data": {}
+    },
+]
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
+def test_rule_based_modifications(case):
+    # Execute the function
+    # Note: we pass case["replacements"] which is a list of (pattern, repl) tuples
+    actual_text, actual_data = rule_based_modifications(case["input"], case["replacements"])
+    
+    # Verify the text was transformed correctly
+    assert actual_text == case["expected_text"], f"Failed text match for: {case['name']}"
+    
+    # Verify the extracted dictionary matches
+    # We use a simple comparison for the dict. 
+    # If a case doesn't define expected_data, we assume it should be empty.
+    expected_data = case.get("expected_data", {})
+    assert actual_data == expected_data, f"Failed data extraction for: {case['name']}"
+
+
+def test_raumgruppe_conversion():
+    """
+    Test Raumgruppe conversion using both accepted German inputs:
+    - space-group number
+    - international short symbol
+
+    Each pair must produce exactly the same English output.
+    """
+
+    test_cases = [
+        (
+            "19",
+            "P212121",
+            "[[Space_group#Table_of_space_groups_in_3_dimensions|space group]] "
+            "P2{{sub|1}}2{{sub|1}}2{{sub|1}} (NO. 19)",
+        ),
+        (
+            "15",
+            "C2/c",
+            "[[Space_group#Table_of_space_groups_in_3_dimensions|space group]] "
+            "C2/c (NO. 15)",
+        ),
+        (
+            "227",
+            "Fd-3m",
+            "[[Space_group#Table_of_space_groups_in_3_dimensions|space group]] "
+            "Fd{{overline|3}}m (NO. 227)",
+        ),
+    ]
+
+    for number, symbol, expected in test_cases:
+        # Test input using the German space-group number
+        input_number = f"{{{{Raumgruppe|{number}|lang}}}}"
+        actual_number, data_number = rule_based_modifications(
+            input_number, []
+        )
+
+        assert actual_number == expected, (
+            f"Failed number conversion for Raumgruppe {number}: "
+            f"expected {expected!r}, got {actual_number!r}"
+        )
+        assert data_number == {}
+
+        # Test input using the German international short symbol
+        input_symbol = f"{{{{Raumgruppe|{symbol}|lang}}}}"
+        actual_symbol, data_symbol = rule_based_modifications(
+            input_symbol, []
+        )
+
+        assert actual_symbol == expected, (
+            f"Failed symbol conversion for Raumgruppe {symbol}: "
+            f"expected {expected!r}, got {actual_symbol!r}"
+        )
+        assert data_symbol == {}
+
+        # Most importantly: both German inputs must produce
+        # exactly the same English output.
+        assert actual_number == actual_symbol
