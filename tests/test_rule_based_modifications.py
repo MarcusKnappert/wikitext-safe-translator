@@ -140,6 +140,20 @@ CASES = [
         ),
         "expected_data": {}
     },
+    {
+        "name": "sigma_aldrich_accessdate_alias_to_access_date",
+        "description": "Normalize the English template's accessdate alias",
+        "input": (
+            '<ref name="Sigma" >{{Sigma-Aldrich|SIAL|id=45349|'
+            "name=Bitertanol, PESTANAL|accessdate=2017-05-19}}</ref>"
+        ),
+        "replacements": [],
+        "expected_text": (
+            '<ref name="Sigma" >{{Sigma-Aldrich|SIAL|id=45349|'
+            "name=Bitertanol, PESTANAL|access-date=2017-05-19}}</ref>"
+        ),
+        "expected_data": {}
+    },
 ]
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])

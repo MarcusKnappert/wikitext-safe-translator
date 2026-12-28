@@ -368,6 +368,7 @@ def template_sigma_aldrich(template):
         "id": "id",
         "name": "name",
         "abruf": "access-date",
+        "accessdate": "access-date",
         "access-date": "access-date",
     }
     positional_count = 0
