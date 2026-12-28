@@ -2,10 +2,10 @@
 test_rule_based_modifications.py
 
 Run via: 
-python -m pytest test/test_rule_based_modifications.py -v
+python -m pytest tests/test_rule_based_modifications.py -v
 
 More verbose: 
-python -m pytest test/test_rule_based_modifications.py -vv -l
+python -m pytest tests/test_rule_based_modifications.py -vv -l
 """
 
 import pytest

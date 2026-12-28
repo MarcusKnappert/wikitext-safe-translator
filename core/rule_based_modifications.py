@@ -44,6 +44,9 @@ Execution order:
     return text
 
 This design keeps preprocessing deterministic, modular, and easy to extend.
+
+Sigma-Aldrich templates retain only the documented parameters: the first
+positional catalog selector (or parameter `1`), `id`, `name`, and `access-date`.
 """
 
 
@@ -349,6 +352,28 @@ def template_gestis(template):
         template.remove("Abruf")
     elif template.has("abruf"):
         template.remove("abruf")
+
+# -----------------------------------------
+# Template Helper: Sigma-Aldrich
+# -----------------------------------------
+
+def template_sigma_aldrich(template):
+    """Remove parameters not documented by the English Sigma-Aldrich template."""
+    if not template.name.matches("Sigma-Aldrich"):
+        return
+
+    documented_parameters = {"1", "id", "name", "access-date"}
+    positional_count = 0
+
+    for param in list(template.params):
+        if not param.showkey:
+            positional_count += 1
+            if positional_count == 1:
+                continue
+        elif str(param.name).strip() in documented_parameters:
+            continue
+
+        template.remove(param)
 
 # -----------------------------------------
 # Template Helper: Raumgruppe
@@ -868,6 +893,9 @@ def use_mwparser(text: str):
 
         elif name_lower == "gestis":
             template_gestis(template)
+
+        elif name_lower == "sigma-aldrich":
+            template_sigma_aldrich(template)
 
         elif name_lower == "patent":
             template_patent(template)
