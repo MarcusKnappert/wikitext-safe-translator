@@ -41,3 +41,21 @@ snapshot IDs or `archiv-datum` to `date` when available, and `text` to
 German-only display and maintenance parameters (`format`, `()`, `original`,
 and `archiv-bot`) are omitted because they have no direct equivalent in the
 English template.
+
+### PSM-Verz
+
+German `{{PSM-Verz}}` templates with an `EU=` value are converted to an English
+`{{Cite web}}` reference for the EU Pesticides Database. The substance ID is
+looked up in the local snapshot at `data/psm_verz_eu_mapping.json`; `EU=DB`
+links to the database landing page, and a numeric `EU=` value is used directly
+as an ID. The `Abruf=` value becomes `access-date=`.
+
+Refresh the snapshot from the EU mapping subpage maintained on German Wikipedia
+with:
+
+```bash
+python3 scripts/update_psm_verz_eu_mapping.py
+```
+
+Only the EU database entry is emitted; the German template's national registry
+parameters (`CH=`, `A=`, and `D=`) are not represented in this citation.

@@ -155,8 +155,32 @@ CASES = [
         "expected_data": {}
     },
     {
+        "name": "psm_verz_metconazol_to_cite_web",
+        "description": "Resolve the Metconazol EU pesticide ID and convert its reference. Checked by MK; looks good and parses correctly.",
+        "input": '<ref name="PSM">{{PSM-Verz|EU=Metconazole |CH=Metconazole |A=Metconazol |D=Metconazol |Abruf=2016-03-13}}</ref>',
+        "replacements": [],
+        "expected_text": '<ref name="PSM">{{Cite web |title=EU Pesticides Database |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/211 |access-date=2016-03-13 |website=ec.europa.eu}}</ref>',
+        "expected_data": {}
+    },
+    {
+        "name": "psm_verz_db_link",
+        "description": "Resolve EU=DB to the EU pesticides database landing page. Checked by MK; looks good and parses correctly.",
+        "input": "{{PSM-Verz|EU=DB}}",
+        "replacements": [],
+        "expected_text": "{{Cite web |title=EU Pesticides Database |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances |website=ec.europa.eu}}",
+        "expected_data": {}
+    },
+    {
+        "name": "psm_verz_chloridazon_alias.",
+        "description": "Resolve the Chloridazon alias from the local EU mapping. Checked by MK; looks good and parses correctly.",
+        "input": "<ref>{{PSM-Verz|EU=Chloridazon (aka pyrazone)|Abruf=2023-04-06}}</ref>",
+        "replacements": [],
+        "expected_text": "<ref>{{Cite web |title=EU Pesticides Database |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/538 |access-date=2023-04-06 |website=ec.europa.eu}}</ref>",
+        "expected_data": {}
+    },
+    {
         "name": "webarchiv_chloridazon_ref",
-        "description": "Convert a Webarchiv Wayback reference from German Wikipedia article Chloridazon",
+        "description": "Convert a Webarchiv Wayback reference from German Wikipedia article Chloridazon. Checked by MK; looks good and parses correctly.",
         "input": "Es wirkt durch Hemmung der [[Photosynthese]] und der [[Hill-Reaktion]] und wird über die Wurzeln der Pflanzen aufgenommen.<ref>{{Webarchiv|text=Einsatzhinweise für Herbizide im Rübenanbau |url=http://www.zuckerruebe.ch/pdf/sonderausgabe.PDF |wayback=20070928031713}} (PDF; 190&nbsp;kB).</ref>",
         "replacements": [],
         "expected_text": "Es wirkt durch Hemmung der [[Photosynthese]] und der [[Hill-Reaktion]] und wird über die Wurzeln der Pflanzen aufgenommen.<ref>{{Webarchive|url=https://web.archive.org/web/20070928031713/http://www.zuckerruebe.ch/pdf/sonderausgabe.PDF|date=2007-09-28|title=Einsatzhinweise für Herbizide im Rübenanbau}} (PDF; 190&nbsp;kB).</ref>",
@@ -164,7 +188,7 @@ CASES = [
     },
     {
         "name": "webarchiv_mittelalter_list_entry",
-        "description": "Convert a bibliography-list Webarchiv from German Wikipedia article Mittelalter",
+        "description": "Convert a bibliography-list Webarchiv from German Wikipedia article Mittelalter. Checked by MK; looks good and parses correctly.",
         "input": "* Ingrid Heidrich: {{Webarchiv |url=http://www-igh.histsem.uni-bonn.de/wwwmahinweis.asp |wayback=20111223053734 |text=''Einführung in die Geschichte des Mittelalters''}} (überarbeitete elektronische Fassung von ''Einführung in die Geschichte des europäischen Mittelalters'', H-C-I, Bad Münstereifel 2003, ISBN 3-00-010998-6)",
         "replacements": [],
         "expected_text": "* Ingrid Heidrich: {{Webarchive|url=https://web.archive.org/web/20111223053734/http://www-igh.histsem.uni-bonn.de/wwwmahinweis.asp|date=2011-12-23|title=''Einführung in die Geschichte des Mittelalters''}} (überarbeitete elektronische Fassung von ''Einführung in die Geschichte des europäischen Mittelalters'', H-C-I, Bad Münstereifel 2003, ISBN 3-00-010998-6)",
@@ -172,7 +196,7 @@ CASES = [
     },
     {
         "name": "webarchiv_gemeinfreiheit_bot_metadata",
-        "description": "Drop German-only bot metadata when converting a reference from German article Gemeinfreiheit",
+        "description": "Drop German-only bot metadata when converting a reference from German article Gemeinfreiheit. Checked by MK; looks good and parses correctly.",
         "input": "<ref>Universität Bayreuth: {{Webarchiv|url=http://www.gkrw.uni-bayreuth.de/index.php?id=95 |wayback=20131210061246 |text=DFG-Graduiertenkolleg »Geistiges Eigentum und Gemeinfreiheit« |archiv-bot=2025-03-23 08:23:28 InternetArchiveBot }}</ref>",
         "replacements": [],
         "expected_text": "<ref>Universität Bayreuth: {{Webarchive|url=https://web.archive.org/web/20131210061246/http://www.gkrw.uni-bayreuth.de/index.php?id=95|date=2013-12-10|title=DFG-Graduiertenkolleg »Geistiges Eigentum und Gemeinfreiheit«}}</ref>",

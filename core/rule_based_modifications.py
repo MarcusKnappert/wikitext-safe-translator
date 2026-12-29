@@ -56,6 +56,7 @@ from datetime import date
 from typing import Iterable, Tuple, Dict
 from urllib.parse import quote
 import mwparserfromhell as mwparser
+from core.psm_verz import render_psm_verz_as_cite_web
 
 logger = logging.getLogger(__name__)
 
@@ -989,6 +990,11 @@ def use_mwparser(text: str):
 
         elif name_lower == "sigma-aldrich":
             template_sigma_aldrich(template)
+
+        elif name_lower == "psm-verz":
+            cite_web = render_psm_verz_as_cite_web(template)
+            if cite_web is not None:
+                wikicode.replace(template, cite_web)
 
         elif name_lower == "patent":
             template_patent(template)
