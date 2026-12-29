@@ -159,7 +159,7 @@ CASES = [
         "description": "Resolve the Metconazol EU pesticide ID and convert its reference. Checked by MK; looks good and parses correctly.",
         "input": '<ref name="PSM">{{PSM-Verz|EU=Metconazole |CH=Metconazole |A=Metconazol |D=Metconazol |Abruf=2016-03-13}}</ref>',
         "replacements": [],
-        "expected_text": '<ref name="PSM">{{Cite web |title=EU Pesticides Database |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/211 |access-date=2016-03-13 |website=ec.europa.eu}}</ref>',
+        "expected_text": '<ref name="PSM">{{Cite web |title=EU Pesticides Database Active substance: Metconazole |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/211 |access-date=2016-03-13 |website=ec.europa.eu}}</ref>',
         "expected_data": {}
     },
     {
@@ -171,11 +171,19 @@ CASES = [
         "expected_data": {}
     },
     {
+        "name": "psm_verz_numeric_id",
+        "description": "Use a supplied EU substance ID directly in the link and title",
+        "input": "{{PSM-Verz|EU=211}}",
+        "replacements": [],
+        "expected_text": "{{Cite web |title=EU Pesticides Database Active substance ID: 211 |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/211 |website=ec.europa.eu}}",
+        "expected_data": {}
+    },
+    {
         "name": "psm_verz_chloridazon_alias.",
         "description": "Resolve the Chloridazon alias from the local EU mapping. Checked by MK; looks good and parses correctly.",
         "input": "<ref>{{PSM-Verz|EU=Chloridazon (aka pyrazone)|Abruf=2023-04-06}}</ref>",
         "replacements": [],
-        "expected_text": "<ref>{{Cite web |title=EU Pesticides Database |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/538 |access-date=2023-04-06 |website=ec.europa.eu}}</ref>",
+        "expected_text": "<ref>{{Cite web |title=EU Pesticides Database Active substance: Chloridazon (aka pyrazone) |url=https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database/start/screen/active-substances/details/538 |access-date=2023-04-06 |website=ec.europa.eu}}</ref>",
         "expected_data": {}
     },
     {

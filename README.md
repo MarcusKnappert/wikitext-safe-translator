@@ -45,10 +45,11 @@ English template.
 ### PSM-Verz
 
 German `{{PSM-Verz}}` templates with an `EU=` value are converted to an English
-`{{Cite web}}` reference for the EU Pesticides Database. The substance ID is
-looked up in the local snapshot at `data/psm_verz_eu_mapping.json`; `EU=DB`
-links to the database landing page, and a numeric `EU=` value is used directly
-as an ID. The `Abruf=` value becomes `access-date=`.
+`{{Cite web}}` reference for the EU Pesticides Database. For substance names,
+the title includes `Active substance: <EU value>`. The substance ID is looked
+up in the local snapshot at `data/psm_verz_eu_mapping.json`; `EU=DB` links to
+the database landing page, and a numeric `EU=` value is used directly as an
+ID and included in the title. The `Abruf=` value becomes `access-date=`.
 
 Refresh the snapshot from the EU mapping subpage maintained on German Wikipedia
 with:

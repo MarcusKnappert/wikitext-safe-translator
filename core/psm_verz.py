@@ -41,8 +41,10 @@ def render_psm_verz_as_cite_web(template, mapping=None) -> str | None:
 
     if substance.casefold() == "db":
         url = EU_PESTICIDES_URL
+        title = "EU Pesticides Database"
     elif re.fullmatch(r"\d+", substance):
         url = f"{EU_PESTICIDES_URL}/details/{substance}"
+        title = f"EU Pesticides Database Active substance ID: {substance}"
     else:
         if mapping is None:
             mapping = load_psm_eu_mapping()
@@ -53,10 +55,11 @@ def render_psm_verz_as_cite_web(template, mapping=None) -> str | None:
                 f"Unknown EU pesticide name in PSM-Verz template: {substance!r}"
             ) from error
         url = f"{EU_PESTICIDES_URL}/details/{substance_id}"
+        title = f"EU Pesticides Database Active substance: {substance}"
 
     access_date = _parameter_value(template, "Abruf")
     access_date_parameter = f" |access-date={access_date}" if access_date else ""
     return (
-        "{{Cite web |title=EU Pesticides Database "
+        f"{{{{Cite web |title={title} "
         f"|url={url}{access_date_parameter} |website=ec.europa.eu}}}}"
     )
