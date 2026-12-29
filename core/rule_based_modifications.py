@@ -52,7 +52,9 @@ English template's `id`, `name`, and `access-date` parameters.
 
 import re
 import logging
+from datetime import date
 from typing import Iterable, Tuple, Dict
+from urllib.parse import quote
 import mwparserfromhell as mwparser
 
 logger = logging.getLogger(__name__)
@@ -336,6 +338,79 @@ def template_casrn(template):
     # Re-add only the identified CAS number as the first parameter
     if cas_number:
         template.add(1, cas_number)
+
+# -----------------------------------------
+# Template Helper: Webarchiv
+# -----------------------------------------
+
+def template_webarchiv(template):
+    """Convert the German Webarchiv parameters to the English Webarchive format."""
+    if str(template.name).strip().lower() != "webarchiv":
+        return
+
+    def parameter_value(name):
+        return str(template.get(name).value).strip() if template.has(name) else ""
+
+    def snapshot_date(value):
+        match = re.match(r"^(\d{4})[.-]?(\d{2})[.-]?(\d{2})", value)
+        if not match:
+            return ""
+        try:
+            return date(*(int(part) for part in match.groups())).isoformat()
+        except ValueError:
+            return ""
+
+    source_url = parameter_value("url")
+    archive_modes = {
+        "wayback": parameter_value("wayback"),
+        "webciteID": parameter_value("webciteID"),
+        "archive-today": parameter_value("archive-today"),
+        "archive-is": parameter_value("archive-is"),
+        "archiv-url": parameter_value("archiv-url"),
+    }
+    active_modes = [(mode, value) for mode, value in archive_modes.items() if value]
+
+    if len(active_modes) != 1:
+        logger.warning(
+            "Webarchiv template must specify exactly one archive mode; "
+            "leaving it unchanged: %s",
+            template,
+        )
+        return
+
+    if not source_url:
+        logger.warning("Webarchiv template has no original URL; leaving it unchanged: %s", template)
+        return
+
+    mode, archive_id = active_modes[0]
+    archive_date = ""
+
+    if mode == "wayback":
+        archive_url = f"https://web.archive.org/web/{archive_id}/{source_url}"
+        archive_date = snapshot_date(archive_id)
+    elif mode == "webciteID":
+        archive_url = (
+            f"https://www.webcitation.org/{archive_id}"
+            f"?url={quote(source_url, safe=':/')}"
+        )
+    elif mode in ("archive-today", "archive-is"):
+        archive_url = f"https://archive.today/{archive_id}/{source_url}"
+        archive_date = snapshot_date(archive_id)
+    else:
+        archive_url = archive_id
+        archive_date = parameter_value("archiv-datum")
+
+    title = parameter_value("text")
+
+    template.name = "Webarchive"
+    for param in list(template.params):
+        template.remove(param)
+
+    template.add("url", archive_url)
+    if archive_date:
+        template.add("date", archive_date)
+    if title:
+        template.add("title", title)
 
 # -----------------------------------------
 # Template Helper: Gestis
@@ -905,6 +980,9 @@ def use_mwparser(text: str):
 
         elif name_lower == "casrn":
             template_casrn(template)
+
+        elif name_lower == "webarchiv":
+            template_webarchiv(template)
 
         elif name_lower == "gestis":
             template_gestis(template)

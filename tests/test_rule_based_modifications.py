@@ -154,6 +154,70 @@ CASES = [
         ),
         "expected_data": {}
     },
+    {
+        "name": "webarchiv_chloridazon_ref",
+        "description": "Convert a Webarchiv Wayback reference from German Wikipedia article Chloridazon",
+        "input": "Es wirkt durch Hemmung der [[Photosynthese]] und der [[Hill-Reaktion]] und wird über die Wurzeln der Pflanzen aufgenommen.<ref>{{Webarchiv|text=Einsatzhinweise für Herbizide im Rübenanbau |url=http://www.zuckerruebe.ch/pdf/sonderausgabe.PDF |wayback=20070928031713}} (PDF; 190&nbsp;kB).</ref>",
+        "replacements": [],
+        "expected_text": "Es wirkt durch Hemmung der [[Photosynthese]] und der [[Hill-Reaktion]] und wird über die Wurzeln der Pflanzen aufgenommen.<ref>{{Webarchive|url=https://web.archive.org/web/20070928031713/http://www.zuckerruebe.ch/pdf/sonderausgabe.PDF|date=2007-09-28|title=Einsatzhinweise für Herbizide im Rübenanbau}} (PDF; 190&nbsp;kB).</ref>",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_mittelalter_list_entry",
+        "description": "Convert a bibliography-list Webarchiv from German Wikipedia article Mittelalter",
+        "input": "* Ingrid Heidrich: {{Webarchiv |url=http://www-igh.histsem.uni-bonn.de/wwwmahinweis.asp |wayback=20111223053734 |text=''Einführung in die Geschichte des Mittelalters''}} (überarbeitete elektronische Fassung von ''Einführung in die Geschichte des europäischen Mittelalters'', H-C-I, Bad Münstereifel 2003, ISBN 3-00-010998-6)",
+        "replacements": [],
+        "expected_text": "* Ingrid Heidrich: {{Webarchive|url=https://web.archive.org/web/20111223053734/http://www-igh.histsem.uni-bonn.de/wwwmahinweis.asp|date=2011-12-23|title=''Einführung in die Geschichte des Mittelalters''}} (überarbeitete elektronische Fassung von ''Einführung in die Geschichte des europäischen Mittelalters'', H-C-I, Bad Münstereifel 2003, ISBN 3-00-010998-6)",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_gemeinfreiheit_bot_metadata",
+        "description": "Drop German-only bot metadata when converting a reference from German article Gemeinfreiheit",
+        "input": "<ref>Universität Bayreuth: {{Webarchiv|url=http://www.gkrw.uni-bayreuth.de/index.php?id=95 |wayback=20131210061246 |text=DFG-Graduiertenkolleg »Geistiges Eigentum und Gemeinfreiheit« |archiv-bot=2025-03-23 08:23:28 InternetArchiveBot }}</ref>",
+        "replacements": [],
+        "expected_text": "<ref>Universität Bayreuth: {{Webarchive|url=https://web.archive.org/web/20131210061246/http://www.gkrw.uni-bayreuth.de/index.php?id=95|date=2013-12-10|title=DFG-Graduiertenkolleg »Geistiges Eigentum und Gemeinfreiheit«}}</ref>",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_webcite_id",
+        "description": "Convert a WebCite ID and safely include the original URL",
+        "input": "{{Webarchiv|url=http://example.org/a?x=1&b=2|webciteID=A7C2b3X4y|text=Archived page}}",
+        "replacements": [],
+        "expected_text": "{{Webarchive|url=https://www.webcitation.org/A7C2b3X4y?url=http://example.org/a%3Fx%3D1%26b%3D2|title=Archived page}}",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_archive_today",
+        "description": "Convert the archive-today snapshot ID and derive its date",
+        "input": "{{Webarchiv|url=https://example.org/page|archive-today=20170605040302|text=Archived page}}",
+        "replacements": [],
+        "expected_text": "{{Webarchive|url=https://archive.today/20170605040302/https://example.org/page|date=2017-06-05|title=Archived page}}",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_archive_is_alias",
+        "description": "Accept archive-is as the archive-today alias",
+        "input": "{{Webarchiv|url=https://example.org/page|archive-is=2017.06.05-123456}}",
+        "replacements": [],
+        "expected_text": "{{Webarchive|url=https://archive.today/2017.06.05-123456/https://example.org/page|date=2017-06-05}}",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_generic_archive_url",
+        "description": "Map a generic archive URL and archive date",
+        "input": "{{Webarchiv|url=https://example.org/page|archiv-url=https://archive.example/snapshot/123|archiv-datum=2017-06-05|text=Archived page}}",
+        "replacements": [],
+        "expected_text": "{{Webarchive|url=https://archive.example/snapshot/123|date=2017-06-05|title=Archived page}}",
+        "expected_data": {}
+    },
+    {
+        "name": "webarchiv_simplifies_german_only_options",
+        "description": "Omit German-only rendering and maintenance parameters",
+        "input": "{{Webarchiv|url=https://example.org/page|wayback=20170605040302|text=Archived page|format=PDF; 234 kB|()=[]|original=1|archiv-bot=Bot}}",
+        "replacements": [],
+        "expected_text": "{{Webarchive|url=https://web.archive.org/web/20170605040302/https://example.org/page|date=2017-06-05|title=Archived page}}",
+        "expected_data": {}
+    },
 ]
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])

@@ -37,3 +37,8 @@ Chromafenozid | 2026-12-19 | Translated already.
 Terbutryn | 2026-12-19 | Translated already.
 2-Methyl-4,6-dinitrophenol | 2026-12-19 | Translated already.
 Wirkstoff | 2026-12-19 | Artikel gibt es schon (Active ingredient). Verlinkung zwischen de-Wiki und en-Wiki ist etwas komisch (in de-Wiki gibt es noch Artikel Arzneistoff, der zu Active ingredient linkt).
+Folsäure-Antagonisten | 2026-12-28 | Artikel hat nur deutsche Quellen und ist extrem knapp. Übersetzung lohnt sich nicht. 
+Sorbitansesquioleat | 2026-12-28 | Artikel hat nur deutsche Quellen. Und selbst die sind nicht besonders toll. 
+Chloridazon | 2026-12-28 | Translated already.
+Dimethachlor | 2026-12-28 | Translated already.
+Topramezone | 2026-12-28 | Translated already.
