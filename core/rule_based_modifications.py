@@ -53,9 +53,12 @@ English template's `id`, `name`, and `access-date` parameters.
 import re
 import logging
 from datetime import date
+from html.parser import HTMLParser
 from typing import Iterable, Tuple, Dict
 from urllib.parse import quote
+import xml.etree.ElementTree as ET
 import mwparserfromhell as mwparser
+import requests
 from core.psm_verz import render_psm_verz_as_cite_web
 
 logger = logging.getLogger(__name__)
@@ -143,17 +146,133 @@ def restore_orphaned_references(wikicode, ref_library: Dict[str, mwparser.nodes.
                         break
 
 
-# -----------------------------------------
-# Template Helper: EU-Richtlinie
-# -----------------------------------------
+class _EliTitleParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self._candidates = []
+        self._active_tag = None
+        self._active_rank = None
+        self._active_parts = []
 
-def template_eu_richtlinie(template):
-    """
-    Translates {{EU-Richtlinie}} to {{Citation}}.
-    Extracts the year and directive number from positional parameters,
-    and constructs an ELI URL. Uses case-insensitive parameter matching.
-    """
-    if not template.name.matches("EU-Richtlinie"):
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "meta":
+            key = attributes.get("name", "").casefold()
+            property_name = attributes.get("property", "").casefold()
+            if key in {"dc.title", "dcterms.title"}:
+                rank = 1
+            elif property_name == "og:title":
+                rank = 2
+            else:
+                rank = None
+            content = attributes.get("content", "").strip()
+            if rank and content:
+                self._candidates.append((rank, content))
+            return
+
+        if self._active_tag is not None:
+            return
+
+        classes = set(attributes.get("class", "").casefold().split())
+        if "eli-main-title" in classes or "title-oj" in classes:
+            self._active_tag = tag
+            self._active_rank = 1
+            self._active_parts = []
+        elif tag == "h1":
+            self._active_tag = tag
+            self._active_rank = 3
+            self._active_parts = []
+
+    def handle_endtag(self, tag):
+        if self._active_tag == tag:
+            title = " ".join("".join(self._active_parts).split())
+            if title:
+                self._candidates.append((self._active_rank, title))
+            self._active_tag = None
+            self._active_rank = None
+            self._active_parts = []
+
+    def handle_data(self, data):
+        if self._active_tag is not None:
+            self._active_parts.append(data)
+
+    def title(self):
+        return min(self._candidates, default=(None, ""))[1]
+
+
+def _cellar_celex_url(
+    eli_type: str, year: str, number: str, konsolidiert: str
+) -> str | None:
+    celex_type = "L" if eli_type == "dir" else "R"
+    if konsolidiert:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", konsolidiert):
+            return None
+        date_id = konsolidiert.replace("-", "")
+        celex_id = f"0{year}{celex_type}{number.zfill(4)}-{date_id}"
+    else:
+        celex_id = f"3{year}{celex_type}{number.zfill(4)}"
+    return f"https://publications.europa.eu/resource/celex/{celex_id}.ENG"
+
+
+def _title_from_cellar_xml(xml_text: str) -> str:
+    root = ET.fromstring(xml_text)
+    for element in root.iter():
+        if element.tag.rsplit("}", 1)[-1] == "expression_title":
+            title = " ".join("".join(element.itertext()).split())
+            if title:
+                return title
+    return ""
+
+
+def _fetch_eu_eli_title(url: str, cellar_url: str | None = None) -> str:
+    direct_error = None
+    try:
+        response = requests.get(
+            url,
+            headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+            timeout=15,
+        )
+        response.raise_for_status()
+    except requests.RequestException as error:
+        direct_error = error
+    else:
+        parser = _EliTitleParser()
+        parser.feed(response.text)
+        title = parser.title()
+        if len(title) >= 5:
+            return title
+
+    if cellar_url:
+        try:
+            response = requests.get(
+                cellar_url,
+                headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+                timeout=15,
+            )
+            response.raise_for_status()
+            title = _title_from_cellar_xml(response.text)
+            if len(title) >= 5:
+                return title
+        except (requests.RequestException, ET.ParseError) as error:
+            logger.warning(
+                "Could not retrieve EU legal act title from official metadata %s: %s",
+                cellar_url,
+                error,
+            )
+
+    if direct_error:
+        logger.warning(
+            "Could not retrieve EU legal act title from %s: %s", url, direct_error
+        )
+    else:
+        logger.warning("No usable EU legal act title found at %s", url)
+    return ""
+
+
+def _convert_eu_legal_act(
+    template, expected_name: str, eli_type: str | None, add_oj: bool
+):
+    if not template.name.matches(expected_name):
         return
 
     year = None
@@ -182,32 +301,66 @@ def template_eu_richtlinie(template):
             elif name_clean == "abruf":
                 abruf = str(p.value).strip()
 
-    # 2. Modify template to {{Citation}}
     template.name = "Citation"
-    
-    # Remove all old parameters
     for param in list(template.params):
         template.remove(param)
 
-    # 3. Add parameters back in the English format
-    if titel:
-        template.add("title", titel)
+    title = titel
+    url = ""
+    if year and number and eli_type:
+        url = f"http://data.europa.eu/eli/{eli_type}/{year}/{number}"
+        if konsolidiert:
+            url = f"{url}/{konsolidiert}"
+        elif add_oj:
+            url = f"{url}/oj"
+        cellar_url = _cellar_celex_url(eli_type, year, number, konsolidiert)
+        fetched_title = _fetch_eu_eli_title(url, cellar_url)
+        if fetched_title:
+            title = fetched_title
+
+    if title:
+        template.add("title", title)
     if konsolidiert:
         template.add("date", konsolidiert)
-
-    # Construct ELI URL
-    if year and number:
-        if konsolidiert:
-            url = f"http://data.europa.eu/eli/dir/{year}/{number}/{konsolidiert}"
-        else:
-            url = f"http://data.europa.eu/eli/dir/{year}/{number}"
+    if url:
         template.add("url", url)
-
-    # Correctly map the safely extracted 'abruf' to 'access-date'
     if abruf:
         template.add("access-date", abruf)
 
     template.add("language", "en")
+
+
+def template_eu_richtlinie(template):
+    """Convert {{EU-Richtlinie}} to an English Citation with an ELI link."""
+    _convert_eu_legal_act(template, "EU-Richtlinie", "dir", add_oj=False)
+
+
+EU_REGULATION_ELI_TYPES = {
+    "verordnung": "reg",
+    "durchführungsverordnung": "reg_impl",
+    "delegierte verordnung": "reg_del",
+}
+
+
+def template_eu_verordnung(template):
+    """Convert supported {{EU-Verordnung}} types to English ELI citations."""
+    if not template.name.matches("EU-Verordnung"):
+        return
+
+    typ = str(template.get("typ").value).strip().casefold() if template.has("typ") else ""
+    eli_type = EU_REGULATION_ELI_TYPES.get(typ or "verordnung")
+    if eli_type is None:
+        logger.warning(
+            "Unsupported EU-Verordnung type %r; no ELI URL will be added", typ
+        )
+        _convert_eu_legal_act(template, "EU-Verordnung", None, add_oj=True)
+        return
+    _convert_eu_legal_act(
+        template,
+        "EU-Verordnung",
+        eli_type,
+        add_oj=True,
+    )
 
 # -----------------------------------------
 # Template Helper: EUR-Lex-Rechtsakt
@@ -975,6 +1128,8 @@ def use_mwparser(text: str):
 
         if name_lower == "eu-richtlinie":
                     template_eu_richtlinie(template)
+        elif name_lower == "eu-verordnung":
+            template_eu_verordnung(template)
 
         if name_lower == "eur-lex-rechtsakt":
             template_eur_lex_rechtsakt(template)

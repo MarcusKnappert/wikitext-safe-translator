@@ -8,7 +8,10 @@ More verbose:
 python -m pytest tests/test_rule_based_modifications.py -vv -l
 """
 
+from unittest.mock import Mock, patch
+
 import pytest
+import requests
 # Adjust the import path based on your actual file name
 from core.rule_based_modifications import rule_based_modifications
 
@@ -326,3 +329,148 @@ def test_raumgruppe_conversion():
         # Most importantly: both German inputs must produce
         # exactly the same English output.
         assert actual_number == actual_symbol
+
+
+@patch("core.rule_based_modifications.requests.get")
+def test_eu_richtlinie_uses_english_eli_title(get):
+    response = Mock()
+    response.text = (
+        '<div class="eli-main-title">Commission Directive 2006/74/EC of '
+        '21 August 2006 amending Council Directive 91/414/EEC</div>'
+    )
+    get.return_value = response
+
+    actual_text, actual_data = rule_based_modifications(
+        "{{EU-Richtlinie|2006|74|titel=der Kommission vom 21. August 2006}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=Commission Directive 2006/74/EC of 21 August 2006 "
+        "amending Council Directive 91/414/EEC|"
+        "url=http://data.europa.eu/eli/dir/2006/74|language=en}}"
+    )
+    assert actual_data == {}
+    get.assert_called_once_with(
+        "http://data.europa.eu/eli/dir/2006/74",
+        headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+        timeout=15,
+    )
+
+
+@pytest.mark.parametrize(
+    ("typ", "eli_type"),
+    [
+        ("Verordnung", "reg"),
+        ("Durchführungsverordnung", "reg_impl"),
+        ("Delegierte Verordnung", "reg_del"),
+    ],
+)
+@patch("core.rule_based_modifications.requests.get")
+def test_eu_verordnung_uses_type_specific_eli_url(get, typ, eli_type):
+    response = Mock()
+    response.text = "<meta name='DC.title' content='English regulation title'>"
+    get.return_value = response
+
+    actual_text, actual_data = rule_based_modifications(
+        f"{{{{EU-Verordnung|2011|540|typ={typ}|titel=German title}}}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=English regulation title|"
+        f"url=http://data.europa.eu/eli/{eli_type}/2011/540/oj|language=en}}}}"
+    )
+    assert actual_data == {}
+
+
+@pytest.mark.parametrize(
+    "response_text",
+    [
+        "<div class='eli-main-title'>Four</div>",
+        "<html><body>No document title</body></html>",
+    ],
+    ids=["short-title", "missing-title"],
+)
+@patch("core.rule_based_modifications.requests.get")
+def test_eu_template_falls_back_to_german_title_when_page_title_is_unusable(
+    get, response_text
+):
+    response = Mock()
+    response.text = response_text
+    metadata_response = Mock()
+    metadata_response.text = "<rdf:RDF />"
+    get.side_effect = [response, metadata_response]
+
+    actual_text, _ = rule_based_modifications(
+        "{{EU-Richtlinie|2006|74|titel=German fallback title}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=German fallback title|"
+        "url=http://data.europa.eu/eli/dir/2006/74|language=en}}"
+    )
+
+
+@patch("core.rule_based_modifications.requests.get")
+def test_eu_template_uses_cellar_title_when_eli_page_has_no_response(get):
+    metadata_response = Mock()
+    metadata_response.text = (
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+        'xmlns:cdm="http://publications.europa.eu/ontology/cdm#">'
+        "<cdm:expression_title>Commission Directive 2006/74/EC title"
+        "</cdm:expression_title></rdf:RDF>"
+    )
+    get.side_effect = [
+        requests.ConnectionError("ELI page unavailable"),
+        metadata_response,
+    ]
+
+    actual_text, _ = rule_based_modifications(
+        "{{EU-Richtlinie|2006|74|titel=German fallback title}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=Commission Directive 2006/74/EC title|"
+        "url=http://data.europa.eu/eli/dir/2006/74|language=en}}"
+    )
+    assert get.call_args_list[1].args == (
+        "https://publications.europa.eu/resource/celex/32006L0074.ENG",
+    )
+
+
+@patch("core.rule_based_modifications.requests.get")
+def test_eu_template_accepts_page_title_with_exactly_five_characters(get):
+    response = Mock()
+    response.text = "<h1>Title</h1>"
+    get.return_value = response
+
+    actual_text, _ = rule_based_modifications(
+        "{{EU-Richtlinie|2006|74|titel=German fallback title}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=Title|"
+        "url=http://data.europa.eu/eli/dir/2006/74|language=en}}"
+    )
+
+
+@patch(
+    "core.rule_based_modifications.requests.get",
+    side_effect=requests.ConnectionError("EU-Lex unavailable"),
+)
+def test_eu_template_falls_back_when_page_request_fails(get):
+    actual_text, _ = rule_based_modifications(
+        "{{EU-Verordnung|2011|540|typ=Durchführungsverordnung|"
+        "titel=German fallback title}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=German fallback title|"
+        "url=http://data.europa.eu/eli/reg_impl/2011/540/oj|language=en}}"
+    )
+    assert get.call_count == 2

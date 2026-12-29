@@ -60,3 +60,13 @@ python3 scripts/update_psm_verz_eu_mapping.py
 
 Only the EU database entry is emitted; the German template's national registry
 parameters (`CH=`, `A=`, and `D=`) are not represented in this citation.
+
+### EU legal acts
+
+German `{{EU-Richtlinie}}` and `{{EU-Verordnung}}` templates are converted to
+English `{{Citation}}` references with ELI links. The converter uses the
+English title from the linked EUR-Lex page or official Publications Office
+metadata. It retains the template's `titel` if neither source provides a title
+of at least five characters. Regulation ELI paths vary by type: `Verordnung`
+uses `reg`, `Durchführungsverordnung` uses `reg_impl`, and `Delegierte
+Verordnung` uses `reg_del`.
