@@ -130,6 +130,30 @@ CASES = [
         "expected_data": {}
     },
     {
+        "name": "rompp_online_abruf_to_datum",
+        "description": "Rename RömppOnline's Abruf parameter to Datum",
+        "input": "{{RömppOnline|Titel=Article|Abruf=2025-03-14|Quelle=Römpp}}",
+        "replacements": [],
+        "expected_text": "{{RömppOnline|Titel=Article|Datum=2025-03-14|Quelle=Römpp}}",
+        "expected_data": {}
+    },
+    {
+        "name": "rompp_online_existing_datum_wins",
+        "description": "Keep an existing RömppOnline Datum and remove Abruf",
+        "input": "{{RömppOnline|Abruf=2025-03-14|Datum=2024-01-02|Titel=Article}}",
+        "replacements": [],
+        "expected_text": "{{RömppOnline|Datum=2024-01-02|Titel=Article}}",
+        "expected_data": {}
+    },
+    {
+        "name": "rompp_online_case_insensitive_parameter_names",
+        "description": "Match RömppOnline and Abruf parameter names case-insensitively",
+        "input": "{{römpponline|abruf=2025-03-14}}",
+        "replacements": [],
+        "expected_text": "{{römpponline|Datum=2025-03-14}}",
+        "expected_data": {}
+    },
+    {
         "name": "sigma_aldrich_english_parameters_unchanged",
         "description": "Keep the already translated Sigma-Aldrich reference unchanged",
         "input": (

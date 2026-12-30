@@ -29,6 +29,12 @@ python mainS3_publish.py
 Template-specific conversions run during deterministic preprocessing, before
 placeholder protection and translation.
 
+### RömppOnline
+
+German `{{RömppOnline}}` templates keep their name and other parameters;
+`Abruf=` is renamed to `Datum=`. If `Datum=` is already present, its value is
+preserved and `Abruf=` is removed.
+
 ### Webarchiv
 
 German `{{Webarchiv}}` is converted to the English `{{Webarchive}}` format.

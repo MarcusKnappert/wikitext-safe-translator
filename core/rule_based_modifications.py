@@ -583,6 +583,30 @@ def template_gestis(template):
         template.remove("abruf")
 
 # -----------------------------------------
+# Template Helper: RömppOnline
+# -----------------------------------------
+
+def template_rompp_online(template):
+    """Rename RömppOnline's German Abruf parameter to Datum."""
+    if str(template.name).strip().casefold() != "römpponline":
+        return
+
+    has_datum = any(
+        param.showkey and str(param.name).strip().casefold() == "datum"
+        for param in template.params
+    )
+    for param in list(template.params):
+        if not param.showkey:
+            continue
+        name = str(param.name).strip().casefold()
+        if name == "abruf":
+            if has_datum:
+                template.remove(param)
+            else:
+                param.name = "Datum"
+                has_datum = True
+
+# -----------------------------------------
 # Template Helper: Sigma-Aldrich
 # -----------------------------------------
 
@@ -1142,6 +1166,9 @@ def use_mwparser(text: str):
 
         elif name_lower == "gestis":
             template_gestis(template)
+
+        elif name_lower == "römpponline":
+            template_rompp_online(template)
 
         elif name_lower == "sigma-aldrich":
             template_sigma_aldrich(template)

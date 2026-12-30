@@ -42,3 +42,8 @@ Sorbitansesquioleat | 2026-12-28 | Artikel hat nur deutsche Quellen. Und selbst 
 Chloridazon | 2026-12-28 | Translated already.
 Dimethachlor | 2026-12-28 | Translated already.
 Topramezone | 2026-12-28 | Translated already.
+Ethidimuron | 2026-12-28 | Translated already.
+Fenazaquin | 2026-12-28 | Translated already.
+Oxadixyl | 2026-12-28 | Translated already.
+Penconazol | 2026-12-28 | Translated already.
+Fluazifop-P-butyl | 2026-12-28 | In the English Wikipedia, the parent compounds includes the butyl ester Fluazifop-P butyl. Thus no translation necessary. 
