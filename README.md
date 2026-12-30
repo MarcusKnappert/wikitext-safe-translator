@@ -11,12 +11,22 @@ markup and references.
    to `temp_data/`.
 2. `mainS2_finalize.py` restores protected content, saves the final wikitext,
    and creates an HTML preview. It does not publish the article.
-3. `mainS3_publish.py` publishes the finalized article with Pywikibot. It stops
-   if an English interwiki target or page already exists.
+3. `mainS3_publish.py` publishes the finalized article with Pywikibot. It never
+   overwrites an existing English page; if the target page already exists, it
+   still attempts to add it as a sitelink to the German article's existing
+   Wikidata item. After a successful publication or link, it adds the German
+   title to `article_search/ignore_list.txt`. The configured English Wikipedia
+   username is reused for Wikidata login. Existing ignore-list entries and
+   sitelinks are left unchanged; a Wikidata edit failure is logged.
+   Pywikibot keeps MediaWiki's recommended `maxlag=5` safeguard enabled; if
+   persistent replica lag exhausts retries, the script reports that separately
+   from login or permission errors and should be rerun when the API is healthy.
+   See the [MediaWiki maxlag documentation](https://www.mediawiki.org/wiki/Manual:Maxlag_parameter).
 
 Configure article titles, language, input mode, and prompt in `config.py`
 (create it from `config.example.py`). Set `DEEPL_AUTH_KEY` in `.env`. Run the
-stages separately:
+stages separately. The Pywikibot account used by the publisher must also be
+allowed to create English Wikipedia pages and edit Wikidata:
 
 ```bash
 python mainS1_translate.py

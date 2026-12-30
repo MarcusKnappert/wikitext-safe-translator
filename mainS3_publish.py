@@ -2,11 +2,14 @@
 
 import json
 import logging
+from datetime import date
 from pathlib import Path
 import pywikibot
 
 # Import from config
 from config import GERMAN_ARTICLE
+
+IGNORE_LIST_FILE = Path(__file__).parent / "article_search" / "ignore_list.txt"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,6 +23,101 @@ def parse_article_titles(configured_titles: str) -> list[str]:
     if not titles:
         raise ValueError("At least one article title must be configured in GERMAN_ARTICLE.")
     return titles
+
+
+def append_ignore_list_entry(
+    german_title: str,
+    ignore_list_path: Path | None = None,
+    today: date | None = None,
+) -> bool:
+    """Append a published German title unless the ignore list already has it."""
+    if not german_title.strip():
+        raise ValueError("The German article title must not be empty.")
+
+    path = ignore_list_path or IGNORE_LIST_FILE
+    entry_date = (today or date.today()).isoformat()
+    with path.open("a+", encoding="utf-8") as ignore_list:
+        ignore_list.seek(0)
+        lines = ignore_list.readlines()
+        if any(line.partition("|")[0].strip() == german_title for line in lines):
+            logging.info("Ignore-list entry already exists for '%s'.", german_title)
+            return False
+
+        if lines and not lines[-1].endswith(("\n", "\r")):
+            ignore_list.write("\n")
+        ignore_list.write(f"{german_title} | {entry_date} | Translated already.\n")
+
+    logging.info("Added '%s' to the ignore list.", german_title)
+    return True
+
+
+def configure_wikidata_username() -> None:
+    """Reuse the configured English Wikipedia account for Wikidata login."""
+    wikipedia_usernames = pywikibot.config.usernames.get("wikipedia", {})
+    username = wikipedia_usernames.get("en") or wikipedia_usernames.get("*")
+    if not username:
+        return
+
+    wikidata_usernames = pywikibot.config.usernames.setdefault("wikidata", {})
+    wikidata_usernames.setdefault("wikidata", username)
+
+
+def add_wikidata_sitelink(german_title: str, english_title: str) -> bool:
+    """Add the English Wikipedia page to the existing German article's item."""
+    configure_wikidata_username()
+    german_site = pywikibot.Site("de", "wikipedia")
+    german_page = pywikibot.Page(german_site, german_title)
+    item = pywikibot.ItemPage.fromPage(german_page)
+    english_site = pywikibot.Site("en", "wikipedia")
+
+    try:
+        existing_title = item.getSitelink(english_site)
+    except pywikibot.exceptions.NoSiteLinkError:
+        pass
+    else:
+        if existing_title == english_title:
+            logging.info(
+                "English sitelink '%s' already exists for '%s'.",
+                english_title,
+                german_title,
+            )
+            return True
+        logging.warning(
+            "Wikidata item for '%s' already has a different English sitelink "
+            "('%s'); leaving it unchanged.",
+            german_title,
+            existing_title,
+        )
+        return False
+
+    item.site.login()
+    item.setSitelink(
+        pywikibot.Page(english_site, english_title),
+        summary=f"Adding English Wikipedia sitelink for {german_title}",
+    )
+    logging.info(
+        "Added English Wikipedia sitelink '%s' to the Wikidata item for '%s'.",
+        english_title,
+        german_title,
+    )
+    return True
+
+
+def log_wikidata_maxlag_failure(english_title: str, was_published: bool) -> None:
+    article_status = (
+        "The English article remains published."
+        if was_published
+        else "The existing English article was not changed."
+    )
+    logging.error(
+        "Wikidata did not complete the sitelink operation for '%s': Wikimedia's "
+        "maxlag safeguard kept rejecting API requests until Pywikibot exhausted "
+        "its retries. This indicates temporary server/replica lag, not an "
+        "account-permission error. %s No sitelink change was confirmed; retry "
+        "later. The maxlag safeguard was not bypassed.",
+        english_title,
+        article_status,
+    )
 
 
 def publish_article(german_article_title: str):
@@ -78,8 +176,27 @@ def publish_article(german_article_title: str):
     # 5. Safety Check 2: Does target title already exist on EN Wikipedia?
     if page.exists():
         logging.warning(
-            f"ABBRUCH: Die Seite '{target_en_title}' existiert bereits auf der englischen Wikipedia."
+            f"Die Seite '{target_en_title}' existiert bereits auf der englischen Wikipedia; "
+            "sie wird nicht überschrieben."
         )
+        try:
+            linked = add_wikidata_sitelink(german_title, target_en_title)
+        except pywikibot.exceptions.MaxlagTimeoutError:
+            log_wikidata_maxlag_failure(target_en_title, was_published=False)
+        except (pywikibot.exceptions.Error, OSError):
+            logging.exception(
+                "Existing English article '%s' could not be linked on Wikidata.",
+                target_en_title,
+            )
+        else:
+            if linked:
+                try:
+                    append_ignore_list_entry(german_title)
+                except OSError:
+                    logging.exception(
+                        "Could not record linked article '%s' in the ignore list.",
+                        german_title,
+                    )
         return
 
     # 6. Publish Article
@@ -90,6 +207,25 @@ def publish_article(german_article_title: str):
         createonly=True
     )
     logging.info(f"Artikel '{target_en_title}' erfolgreich erstellt.")
+
+    try:
+        append_ignore_list_entry(german_title)
+    except OSError:
+        logging.exception(
+            "Could not record published article '%s' in the ignore list.",
+            german_title,
+        )
+
+    try:
+        add_wikidata_sitelink(german_title, target_en_title)
+    except pywikibot.exceptions.MaxlagTimeoutError:
+        log_wikidata_maxlag_failure(target_en_title, was_published=True)
+    except (pywikibot.exceptions.Error, OSError):
+        logging.exception(
+            "English article '%s' was published, but its Wikidata sitelink "
+            "could not be added.",
+            target_en_title,
+        )
 
     # 7. Create talk page
     talk_page = page.toggleTalkPage()
