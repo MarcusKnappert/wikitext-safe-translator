@@ -80,9 +80,16 @@ parameters (`CH=`, `A=`, and `D=`) are not represented in this citation.
 ### EU legal acts
 
 German `{{EU-Richtlinie}}` and `{{EU-Verordnung}}` templates are converted to
-English `{{Citation}}` references with ELI links. The converter uses the
-English title from the linked EUR-Lex page or official Publications Office
-metadata. It retains the template's `titel` if neither source provides a title
-of at least five characters. Regulation ELI paths vary by type: `Verordnung`
-uses `reg`, `Durchführungsverordnung` uses `reg_impl`, and `Delegierte
-Verordnung` uses `reg_del`.
+English `{{Citation}}` references with ELI links. `{{EUR-Lex-Rechtsakt}}` is
+converted to an English `{{Citation}}` with a URL to EUR-Lex. All three forms
+retrieve the English title from official metadata. References containing one
+of these legal-act templates are reduced to the resolved citation (preserving
+terminal punctuation), which removes surrounding text such as German agency
+prefixes. If title lookup fails, the original surrounding text remains. The
+`EUR-Lex-Rechtsakt` form uses the English Official Journal expression from the
+Publications Office CELLAR service; the ELI forms fall back to CELLAR metadata
+if the EUR-Lex page has no usable title. They retain the template's `titel` if
+no usable English title can be retrieved.
+Regulation ELI paths vary by type: `Verordnung` uses `reg`,
+`Durchführungsverordnung` uses `reg_impl`, and `Delegierte Verordnung` uses
+`reg_del`.

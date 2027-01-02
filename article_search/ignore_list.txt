@@ -50,3 +50,20 @@ Fluazifop-P-butyl | 2026-12-28 | In the English Wikipedia, the parent compounds 
 Prometryn | 2026-12-30 | Translated already.
 Rimsulfuron | 2026-12-30 | Translated already.
 Cymoxanil | 2026-12-30 | Translated already.
+Hymexazol | 2026-12-30 | Translated already.
+Dithianon | 2026-12-30 | Translated already.
+Tetraconazol | 2026-12-30 | Translated already.
+Propazin | 2026-12-31 | Translated already.
+Tolclofos-methyl | 2026-12-31 | Translated already.
+Actinomycine | 2026-12-31 | Translated already.
+Fenuron | 2026-12-31 | Translated already.
+Iprovalicarb | 2026-12-31 | Translated already.
+Cyflumetofen | 2026-12-31 | Translated already.
+Fluazifop-Herbizide | 2026-12-31 | Translated already. English article is Fluazifop. There was not much to translate. 
+Tryparsamid | 2027-01-01 | Translated already.
+Etofyllin | 2027-01-01 | Translated already.
+Fenhexamid | 2027-01-01 | Translated already.
+Mefentrifluconazol | 2027-01-01 | Translated already.
+Fenpyroximat | 2027-01-01 | Translated already.
+Florasulam | 2027-01-01 | Translated already.
+Kresoxim-methyl | 2027-01-01 | Translated already.

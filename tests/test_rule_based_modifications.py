@@ -382,6 +382,159 @@ def test_eu_richtlinie_uses_english_eli_title(get):
     )
 
 
+@patch("core.rule_based_modifications.requests.get")
+def test_eur_lex_rechtsakt_uses_english_official_title(get):
+    response = Mock()
+    response.text = (
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+        'xmlns:cdm="http://publications.europa.eu/ontology/cdm#">'
+        "<cdm:expression_title>Commission Directive 2009/82/EC "
+        "concerning tetraconazole</cdm:expression_title></rdf:RDF>"
+    )
+    get.return_value = response
+
+    actual_text, actual_data = rule_based_modifications(
+        "{{EUR-Lex-Rechtsakt|reihe=L|jahr=2009|amtsblattnummer=196|"
+        "anfangsseite=10|titel=zur Änderung der Richtlinie 91/414/EWG}}",
+        [],
+    )
+
+    assert actual_text == (
+        "{{Citation|title=Commission Directive 2009/82/EC concerning "
+        "tetraconazole|url=https://eur-lex.europa.eu/legal-content/EN/ALL/"
+        "?uri=uriserv:OJ.L_.2009.196.01.0010.01.ENG|date=2009|language=en}}"
+    )
+    assert actual_data == {}
+    get.assert_called_once_with(
+        "https://publications.europa.eu/resource/oj/"
+        "JOL_2009_196_R_0010_01.ENG",
+        headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+        timeout=15,
+    )
+
+
+@patch("core.rule_based_modifications.requests.get")
+def test_eur_lex_rechtsakt_removes_redundant_german_reference_lead_in(get):
+    response = Mock()
+    response.text = (
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+        'xmlns:cdm="http://publications.europa.eu/ontology/cdm#">'
+        "<cdm:expression_title>Commission Directive 2009/82/EC</cdm:expression_title>"
+        "</rdf:RDF>"
+    )
+    get.return_value = response
+    article = (
+        "<ref>Richtlinie 2009/82/EG des Rates vom 13. Juli 2009 "
+        "{{EUR-Lex-Rechtsakt|reihe=L|jahr=2009|amtsblattnummer=196|"
+        "anfangsseite=10|titel=Deutscher Titel}}</ref>"
+    )
+
+    actual_text, _ = rule_based_modifications(article, [])
+
+    assert actual_text == (
+        "<ref>{{Citation|title=Commission Directive 2009/82/EC|"
+        "url=https://eur-lex.europa.eu/legal-content/EN/ALL/"
+        "?uri=uriserv:OJ.L_.2009.196.01.0010.01.ENG|date=2009|language=en}}</ref>"
+    )
+
+
+@patch("core.rule_based_modifications.requests.get")
+def test_eu_verordnung_ref_is_replaced_with_citation(get):
+    response = Mock()
+    response.text = (
+        '<meta name="DC.title" content="Commission Implementing Regulation '
+        "(EU) No 540/2011\">"
+    )
+    get.return_value = response
+    article = (
+        '<ref name="EU">Die Europäische Kommission: '
+        "{{EU-Verordnung|2011|540|typ=Durchführungsverordnung|"
+        "titel=der Kommission vom 25. Mai 2011}}.</ref>"
+    )
+
+    actual_text, _ = rule_based_modifications(article, [])
+
+    assert actual_text == (
+        '<ref name="EU">{{Citation|title=Commission Implementing Regulation '
+        "(EU) No 540/2011|url=http://data.europa.eu/eli/"
+        "reg_impl/2011/540/oj|language=en}}.</ref>"
+    )
+    get.assert_called_once_with(
+        "http://data.europa.eu/eli/reg_impl/2011/540/oj",
+        headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+        timeout=15,
+    )
+
+
+@patch("core.rule_based_modifications.requests.get")
+def test_eur_lex_rechtsakt_uses_cellar_expression_title_not_celex_id(get):
+    response = Mock()
+    response.text = (
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+        'xmlns:cdm="http://publications.europa.eu/ontology/cdm#">'
+        "<cdm:title>32002R2076</cdm:title>"
+        "<cdm:expression_title>Commission Regulation (EC) "
+        "No 2076/2002 of 20 November 2002 extending the time period "
+        "referred to in Article 8(2) of Council Directive 91/414/EEC and "
+        "concerning the non-inclusion of certain active substances in Annex I "
+        "to that Directive and the withdrawal of authorisations for plant "
+        "protection products containing these substances (Text with EEA "
+        "relevance)</cdm:expression_title></rdf:RDF>"
+    )
+    get.return_value = response
+    title = (
+        "Commission Regulation (EC) No 2076/2002 of 20 November 2002 "
+        "extending the time period referred to in Article 8(2) of Council "
+        "Directive 91/414/EEC and concerning the non-inclusion of certain "
+        "active substances in Annex I to that Directive and the withdrawal "
+        "of authorisations for plant protection products containing these "
+        "substances (Text with EEA relevance)"
+    )
+
+    actual_text, _ = rule_based_modifications(
+        "{{EUR-Lex-Rechtsakt|reihe=L|jahr=2002|amtsblattnummer=319|"
+        "anfangsseite=3|titel=Deutscher Titel}}",
+        [],
+    )
+
+    assert f"title={title}" in actual_text
+    assert "32002R2076" not in actual_text
+    assert actual_text.startswith("{{Citation|")
+    get.assert_called_once_with(
+        "https://publications.europa.eu/resource/oj/"
+        "JOL_2002_319_R_0003_01.ENG",
+        headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+        timeout=15,
+    )
+
+
+@patch(
+    "core.rule_based_modifications.requests.get",
+    side_effect=requests.ConnectionError("CELLAR unavailable"),
+)
+def test_eur_lex_rechtsakt_keeps_source_title_when_lookup_fails(get):
+    actual_text, actual_data = rule_based_modifications(
+        "<ref>Richtlinie 2009/82/EG des Rates vom 13. Juli 2009 "
+        "{{EUR-Lex-Rechtsakt|reihe=L|jahr=2009|amtsblattnummer=196|"
+        "anfangsseite=10|titel=Deutscher Titel}}</ref>",
+        [],
+    )
+
+    assert actual_text == (
+        "<ref>Richtlinie 2009/82/EG des Rates vom 13. Juli 2009 "
+        "{{Citation|title=Deutscher Titel|"
+        "url=https://eur-lex.europa.eu/legal-content/EN/ALL/"
+        "?uri=uriserv:OJ.L_.2009.196.01.0010.01.ENG|date=2009|language=en}}</ref>"
+    )
+    assert actual_data == {}
+    get.assert_called_once_with(
+        "https://publications.europa.eu/resource/oj/"
+        "JOL_2009_196_R_0010_01.ENG",
+        headers={"User-Agent": "WikitextSafeTranslator/1.0"},
+        timeout=15,
+    )
+
+
 @pytest.mark.parametrize(
     ("typ", "eli_type"),
     [

@@ -241,6 +241,12 @@ def _fetch_eu_eli_title(url: str, cellar_url: str | None = None) -> str:
         title = parser.title()
         if len(title) >= 5:
             return title
+        try:
+            title = _title_from_cellar_xml(response.text)
+        except ET.ParseError:
+            title = ""
+        if len(title) >= 5:
+            return title
 
     if cellar_url:
         try:
@@ -269,11 +275,31 @@ def _fetch_eu_eli_title(url: str, cellar_url: str | None = None) -> str:
     return ""
 
 
+def _cellar_oj_expression_url(
+    series: str, year: str, issue: str, first_page: str
+) -> str:
+    series = series.upper()
+    if (
+        not re.fullmatch(r"[A-Z]", series)
+        or not re.fullmatch(r"\d{4}", year)
+        or not re.fullmatch(r"\d{1,3}", issue)
+        or (first_page and not re.fullmatch(r"\d{1,4}", first_page))
+    ):
+        return ""
+
+    page = first_page.zfill(4) if first_page else "0001"
+    # CELLAR uses the R path segment for the Official Journal document resource.
+    return (
+        f"https://publications.europa.eu/resource/oj/JO{series}_"
+        f"{year}_{issue}_R_{page}_01.ENG"
+    )
+
+
 def _convert_eu_legal_act(
     template, expected_name: str, eli_type: str | None, add_oj: bool
-):
+) -> bool:
     if not template.name.matches(expected_name):
-        return
+        return False
 
     year = None
     number = None
@@ -307,6 +333,7 @@ def _convert_eu_legal_act(
 
     title = titel
     url = ""
+    title_resolved = False
     if year and number and eli_type:
         url = f"http://data.europa.eu/eli/{eli_type}/{year}/{number}"
         if konsolidiert:
@@ -315,8 +342,8 @@ def _convert_eu_legal_act(
             url = f"{url}/oj"
         cellar_url = _cellar_celex_url(eli_type, year, number, konsolidiert)
         fetched_title = _fetch_eu_eli_title(url, cellar_url)
-        if fetched_title:
-            title = fetched_title
+        title = fetched_title or title
+        title_resolved = bool(fetched_title)
 
     if title:
         template.add("title", title)
@@ -328,11 +355,14 @@ def _convert_eu_legal_act(
         template.add("access-date", abruf)
 
     template.add("language", "en")
+    return title_resolved
 
 
-def template_eu_richtlinie(template):
+def template_eu_richtlinie(template) -> bool:
     """Convert {{EU-Richtlinie}} to an English Citation with an ELI link."""
-    _convert_eu_legal_act(template, "EU-Richtlinie", "dir", add_oj=False)
+    return _convert_eu_legal_act(
+        template, "EU-Richtlinie", "dir", add_oj=False
+    )
 
 
 EU_REGULATION_ELI_TYPES = {
@@ -342,10 +372,10 @@ EU_REGULATION_ELI_TYPES = {
 }
 
 
-def template_eu_verordnung(template):
+def template_eu_verordnung(template) -> bool:
     """Convert supported {{EU-Verordnung}} types to English ELI citations."""
     if not template.name.matches("EU-Verordnung"):
-        return
+        return False
 
     typ = str(template.get("typ").value).strip().casefold() if template.has("typ") else ""
     eli_type = EU_REGULATION_ELI_TYPES.get(typ or "verordnung")
@@ -353,9 +383,10 @@ def template_eu_verordnung(template):
         logger.warning(
             "Unsupported EU-Verordnung type %r; no ELI URL will be added", typ
         )
-        _convert_eu_legal_act(template, "EU-Verordnung", None, add_oj=True)
-        return
-    _convert_eu_legal_act(
+        return _convert_eu_legal_act(
+            template, "EU-Verordnung", None, add_oj=True
+        )
+    return _convert_eu_legal_act(
         template,
         "EU-Verordnung",
         eli_type,
@@ -366,13 +397,12 @@ def template_eu_verordnung(template):
 # Template Helper: EUR-Lex-Rechtsakt
 # -----------------------------------------
 
-def template_eur_lex_rechtsakt(template):
+def template_eur_lex_rechtsakt(template) -> bool:
     """
-    Translates {{EUR-Lex-Rechtsakt}} to {{EUR-Lex link}} and builds
-    the Official Journal (OJ) identifier for the 'id' parameter.
+    Converts {{EUR-Lex-Rechtsakt}} to an English {{Citation}}.
     """
     if not template.name.matches("EUR-Lex-Rechtsakt"):
-        return
+        return False
 
     reihe = str(template.get("reihe").value).strip() if template.has("reihe") else "L"
     jahr = str(template.get("jahr").value).strip() if template.has("jahr") else ""
@@ -382,18 +412,53 @@ def template_eur_lex_rechtsakt(template):
 
     padded_page = anfangsseite.zfill(4) if anfangsseite else "0001"
     oj_id = f"OJ.{reihe}_.{jahr}.{amtsblattnummer}.01.{padded_page}.01.ENG"
+    title_url = _cellar_oj_expression_url(
+        reihe, jahr, amtsblattnummer, anfangsseite
+    )
+    fetched_title = _fetch_eu_eli_title(title_url) if title_url else ""
+    titel = fetched_title or titel
+    eur_lex_url = (
+        "https://eur-lex.europa.eu/legal-content/EN/ALL/"
+        f"?uri=uriserv:{quote(oj_id, safe='')}"
+    )
 
-    template.name = "EUR-Lex link"
-
+    template.name = "Citation"
     for param in list(template.params):
         template.remove(param)
 
-    template.add("id", f" {oj_id} ")
-    template.add("title", f" {titel} ")
-    template.add("uri", " uriserv ")
-    template.add("date", f" {jahr} ")
-    template.add("language", " ")
-    template.add("quote", " ")
+    if titel:
+        template.add("title", titel)
+    template.add("url", eur_lex_url)
+    if jahr:
+        template.add("date", jahr)
+    template.add("language", "en")
+    return bool(fetched_title)
+
+
+def _convert_eu_legal_act_refs(wikicode):
+    for ref_tag in wikicode.filter_tags(matches="ref"):
+        templates = list(ref_tag.contents.filter_templates())
+        if len(templates) != 1:
+            continue
+        template = templates[0]
+        if template.name.matches("EUR-Lex-Rechtsakt"):
+            title_resolved = template_eur_lex_rechtsakt(template)
+        elif template.name.matches("EU-Richtlinie"):
+            title_resolved = template_eu_richtlinie(template)
+        elif template.name.matches("EU-Verordnung"):
+            title_resolved = template_eu_verordnung(template)
+        else:
+            continue
+
+        if title_resolved:
+            contents = str(ref_tag.contents)
+            citation = str(template)
+            citation_position = contents.find(citation)
+            if citation_position < 0:
+                continue
+            suffix = contents[citation_position + len(citation):].strip()
+            trailing_punctuation = suffix if suffix in {".", ",", ";", ":", "!", "?"} else ""
+            ref_tag.contents = mwparser.parse(citation + trailing_punctuation)
 
 # -----------------------------------------
 # Template Helper: Literatur
@@ -1145,6 +1210,7 @@ def use_mwparser(text: str):
     # Handle Google Buch across ALL templates (nested in url/online)
     process_all_google_buch_placements(wikicode)
     check_for_orphaned_google_buch(wikicode)
+    _convert_eu_legal_act_refs(wikicode)
 
 # Iterate over remaining templates
     for template in list(wikicode.filter_templates()):
